@@ -78,14 +78,30 @@ input:focus,select:focus{outline:none;border-color:#2563eb!important;box-shadow:
 .quick-dates{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.quick-dates button{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;padding:7px 13px;font-size:13px;cursor:pointer}.quick-dates button.active{background:#eff6ff;border-color:#2563eb;color:#1d4ed8;font-weight:600}.quick-dates input{border:1px solid #cbd5e1;border-radius:9px;padding:6px 9px;font-size:13px}
 .own-employee{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#64748b}.own-employee b{font-size:14px;color:#172554;padding:9px 0}
 .muted-note{margin:12px 0 0;font-size:13px;color:#64748b;text-align:center}
-.welcome-banner{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--dark);color:#fff;border-radius:16px;padding:26px 26px;margin-bottom:18px}
-.welcome-banner::after{content:"";position:absolute;right:-70px;top:-40px;width:190px;height:190px;border-radius:50%;background:var(--green);opacity:.45;pointer-events:none}
+.welcome-banner{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(135deg,var(--dark) 0%,#102a40 55%,var(--dark) 100%);color:#fff;border-radius:16px;padding:26px 26px;margin-bottom:18px;box-shadow:0 14px 34px #0b172208}
+.welcome-banner::before{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 1px,transparent 1px 34px);pointer-events:none;opacity:.5}
+.welcome-banner::after{content:"";position:absolute;right:-70px;top:-40px;width:190px;height:190px;border-radius:50%;background:var(--green);opacity:.45;pointer-events:none;filter:blur(2px)}
+.welcome-banner .welcome-glow{position:absolute;left:-60px;bottom:-70px;width:160px;height:160px;border-radius:50%;background:#2563eb;opacity:.35;filter:blur(18px);pointer-events:none}
 .welcome-banner>*{position:relative;z-index:1}
-.welcome-banner small{display:block;color:#93c5fd;font-size:12px;font-weight:700;margin-bottom:6px}
+.welcome-banner small{display:block;color:#93c5fd;font-size:12px;font-weight:700;margin-bottom:6px;letter-spacing:.4px}
 .welcome-banner h2{margin:0 0 6px;font-size:22px;font-weight:800;color:#fff}
 .welcome-banner p{margin:0;color:#cbd5e1;font-size:14px}
-.welcome-btn{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--dark);border:0;border-radius:10px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.welcome-btn{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--dark);border:0;border-radius:10px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;transition:transform .15s ease,box-shadow .15s ease}
+.welcome-btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px #00000030}
 @media(max-width:700px){.welcome-banner{flex-direction:column;align-items:flex-start;padding:20px}.welcome-banner h2{font-size:19px}}
+
+/* featuristic touches: stat cards, rank bars, panels */
+.stat-card{position:relative;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
+.stat-card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--green),#2563eb);opacity:0;transition:opacity .16s ease}
+.stat-card:hover{transform:translateY(-3px);box-shadow:0 10px 26px #234b3518}
+.stat-card:hover::before{opacity:1}
+.stat-icon,.panel-icon{transition:transform .16s ease,box-shadow .16s ease}
+.stat-card:hover .stat-icon{transform:scale(1.08)}
+.panel{transition:box-shadow .16s ease,transform .16s ease}
+.panel:hover{box-shadow:0 10px 26px #234b3515}
+.bar-bg i{background:linear-gradient(90deg,#2b815e,#4d9a71,#6fc490);background-size:200% 100%;transition:width .5s cubic-bezier(.22,.8,.3,1)}
+.rank-row:hover .bar-bg i{animation:bar-shimmer 1.4s linear infinite}
+@keyframes bar-shimmer{from{background-position:0% 0}to{background-position:200% 0}}
 
 .brand-mark .brand-cup{width:60%;height:60%;display:block}
 
@@ -136,11 +152,16 @@ th{color:#334155;font-weight:800}
 .unpriced-note{color:#9ba69f;font-weight:600}
 
 /* Dashboard: over-limit warning card and quick-add panel */
-.warning-card{display:flex;gap:12px;align-items:flex-start;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:11px;padding:14px 16px;margin-bottom:16px}
+.warning-card{position:relative;overflow:hidden;display:flex;gap:12px;align-items:flex-start;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:11px;padding:14px 16px 14px 20px;margin-bottom:16px;animation:fade-in .2s ease-out}
+.warning-card::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#f97316,#ea580c)}
+.warning-card svg{animation:warning-pulse 1.8s ease-in-out infinite;flex-shrink:0;margin-top:1px}
+@keyframes warning-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(1.12)}}
 .warning-card b{display:block;font-size:12px;color:#9a3412}
 .warning-list{margin:8px 0 0;padding-left:18px;font-size:11px;color:#9a3412}
 .warning-list li{margin:3px 0}
 .quick-add-panel{margin-bottom:16px}
-.quick-add-panel .entry-form{margin-top:16px}
+.quick-add-panel .entry-form{margin-top:16px;animation:fade-in .18s ease-out}
 .quick-add-panel .panel-head{margin-bottom:4px}
+.quick-add-panel>.outline.full{transition:transform .15s ease,box-shadow .15s ease}
+.quick-add-panel>.outline.full:hover{transform:translateY(-2px);box-shadow:0 8px 18px #234b3515}
 .user-badge b{font-size:13px;font-weight:800;color:#0f172a}
