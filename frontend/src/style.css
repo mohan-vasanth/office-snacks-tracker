@@ -136,7 +136,8 @@ th{color:#334155;font-weight:800}
 .filters .search-select{min-width:170px}
 
 /* Take Snacks: item list and the inline "add new snack" form */
-.no-snacks-toggle{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#405649}
+.employee-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.no-snacks-toggle{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:8px;font-size:12px;font-weight:600;color:#405649}.no-snacks-toggle input{width:auto!important;flex:none}
 .new-snack-form{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;background:#f8faf8;border:1px solid #e9efeb;border-radius:9px;padding:12px;margin-top:10px}
 .new-snack-form label{display:grid;gap:5px;font-size:10px;font-weight:700;color:#53685b}
 .new-snack-actions{grid-column:1/-1;display:flex;gap:9px;justify-content:flex-end}
