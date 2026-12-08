@@ -97,12 +97,14 @@ function summarize(rows, key, nameKey) {
   const totals = new Map();
   for (const row of rows) {
     const id = row[key];
-    const current = totals.get(id) || { id, name: row[nameKey], quantity: 0, records: 0 };
+    const current = totals.get(id) || { id, name: row[nameKey], quantity: 0, records: 0, amount: 0, unpricedRecords: 0 };
     current.quantity += Number(row.quantity);
     current.records += 1;
+    if (row.amount == null) current.unpricedRecords += 1;
+    else current.amount += Number(row.amount);
     totals.set(id, current);
   }
-  return [...totals.values()].sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name));
+  return [...totals.values()].sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name));
 }
 
 function summarizeBreak(rows, breakType = null) {
@@ -187,6 +189,40 @@ export async function adminUsers(action, payload = {}) {
 
 export async function completePasswordChange() {
   unwrap(await ensureClient().rpc('complete_password_change'));
+}
+
+// Looks up a snack by name (case-insensitive), reusing/updating it if found, or creating it if not. Used
+// when a Take Snacks user types a snack that isn't on the menu yet.
+export async function upsertSnack({ name, unitPrice }) {
+  const client = ensureClient();
+  const trimmed = name.trim();
+  const existing = unwrap(await client.from('snacks').select('id,name,active,created_at,unit_price').ilike('name', trimmed).maybeSingle(), 'Could not look up the snack');
+  if (existing) {
+    if (unitPrice != null && Number(unitPrice) !== Number(existing.unit_price)) {
+      return entityDto(unwrap(await client.from('snacks').update({ unit_price: unitPrice }).eq('id', existing.id).select('id,name,active,created_at,unit_price').single(), 'Could not update the snack price'));
+    }
+    return entityDto(existing);
+  }
+  try {
+    return entityDto(unwrap(await client.from('snacks').insert({ name: trimmed, unit_price: unitPrice ?? null, active: true }).select('id,name,active,created_at,unit_price').single(), 'Could not add the snack'));
+  } catch (err) {
+    if (/uk_snacks_name/.test(err.message || '')) {
+      const row = unwrap(await client.from('snacks').select('id,name,active,created_at,unit_price').ilike('name', trimmed).single(), 'Could not load the snack');
+      return entityDto(row);
+    }
+    throw err;
+  }
+}
+
+// Reads just today's active daily snack-spend limit (no history), available to every signed-in employee.
+export async function getCurrentSnackLimit() {
+  const result = await ensureClient().rpc('get_current_snack_limit');
+  if (result.error?.code === 'PGRST202') {
+    throw new Error('The snack limit feature is not installed. Run database/migrations/2026-12-08-snack-limits.sql in the Supabase SQL Editor.');
+  }
+  const rows = unwrap(result, 'Could not load the snack limit');
+  const row = Array.isArray(rows) ? rows[0] : rows;
+  return row ? { dailyLimit: Number(row.daily_limit), effectiveFrom: row.effective_from } : null;
 }
 
 export async function api(path, opts = {}) {
@@ -297,6 +333,18 @@ export async function api(path, opts = {}) {
     const rows = await getRecords(new URLSearchParams({ date }));
     return parts[1] === 'employee-summary' ? summarize(rows, 'employeeId', 'employeeName') : summarize(rows, 'snackId', 'snackName');
   }
+  if (parts[0] === 'limits' && parts.length === 1 && method === 'GET') {
+    const { data, error } = await client.from('snack_limits').select('id,daily_limit,effective_from,cooldown_days,created_at').order('effective_from', { ascending: false }).order('id', { ascending: false });
+    if (error && error.code === '42501') throw new Error('Only an admin can view the snack limit history.');
+    return unwrap({ data, error }, 'Could not load the snack limit history').map(row => ({ id: row.id, dailyLimit: Number(row.daily_limit), effectiveFrom: row.effective_from, cooldownDays: row.cooldown_days, createdAt: row.created_at }));
+  }
+  if (parts[0] === 'limits' && parts.length === 1 && method === 'POST') {
+    const { data, error } = await client.from('snack_limits').insert({ daily_limit: body.dailyLimit }).select('id,daily_limit,effective_from,cooldown_days,created_at').single();
+    if (error && error.code === '42501') throw new Error('Only an admin can change the snack limit.');
+    const row = unwrap({ data, error }, 'Could not save the new snack limit');
+    return { id: row.id, dailyLimit: Number(row.daily_limit), effectiveFrom: row.effective_from, cooldownDays: row.cooldown_days, createdAt: row.created_at };
+  }
+
   if (parts[0] === 'reports') {
     let params = new URLSearchParams();
     if (parts[1] === 'daily') params.set('date', request.searchParams.get('date'));

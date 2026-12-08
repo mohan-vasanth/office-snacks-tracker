@@ -55,7 +55,7 @@ input:focus,select:focus{outline:none;border-color:#2563eb!important;box-shadow:
 @media(max-width:700px){.break-dashboard-grid{grid-template-columns:1fr;gap:10px}.break-dashboard-grid .break-summary-panel:last-child{grid-column:auto}.break-report-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.break-report-stats .stat-card{padding:12px}.break-report-stats .stat-card strong{font-size:18px}.break-summary-values{gap:12px}.break-report-stats .stat-top{align-items:flex-start}}
 /* User Management: show/hide toggle inside the Create User password field; readable email column */
 .password-field{position:relative;display:block}
-.add-form .password-field input{padding-right:40px}
+.password-field input{width:100%;padding-right:40px}
 .password-field .eye-btn{position:absolute;top:50%;right:5px;transform:translateY(-50%);cursor:pointer;color:#64748b}
 .password-field .eye-btn:hover{background:#eef2f7;color:#0f172a}
 .password-field .eye-btn:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
@@ -105,4 +105,42 @@ th{color:#334155;font-weight:800}
 .rank-name,.recent-copy b{color:#0f172a;font-weight:700}
 .crumb{color:#475569;font-weight:600}
 .topbar b{color:#0f172a;font-weight:800}
+
+/* search-select combobox */
+.search-select{position:relative;width:100%}
+.search-select-control{display:flex;align-items:center;gap:7px;border:1px solid #dfe8e2;background:#fff;border-radius:7px;padding:0 10px;height:41px;color:#91a096}
+.search-select-control.disabled{opacity:.6;cursor:not-allowed}
+.search-select-control input{border:0;outline:0;width:100%;font-size:12px;color:#344e3e;background:transparent}
+.search-select-clear{border:0;background:transparent;color:#9ba69f;display:grid;place-items:center;padding:2px}
+.search-select-menu{position:absolute;z-index:12;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 25px #0f172a1f;padding:5px}
+.search-select-option{padding:9px 10px;border-radius:6px;font-size:12px;color:#334155;cursor:pointer}
+.search-select-option.highlight,.search-select-option:hover{background:#eaf4ee;color:#176b4d}
+.search-select-extra{color:#2563eb;font-weight:700}
+.search-select-empty{padding:9px 10px;font-size:11px;color:#9ba69f}
+.filters .search-select{min-width:170px}
+
+/* Take Snacks: item list and the inline "add new snack" form */
+.no-snacks-toggle{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#405649}
+.new-snack-form{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;background:#f8faf8;border:1px solid #e9efeb;border-radius:9px;padding:12px;margin-top:10px}
+.new-snack-form label{display:grid;gap:5px;font-size:10px;font-weight:700;color:#53685b}
+.new-snack-actions{grid-column:1/-1;display:flex;gap:9px;justify-content:flex-end}
+.snack-item-name{font-weight:700;color:#344e3e;font-size:12px}
+@media(max-width:700px){.new-snack-form{grid-template-columns:1fr}}
+
+/* Dashboard: amount-based employee consumption bar */
+.rank-row{grid-template-columns:27px minmax(90px,1fr) minmax(60px,1fr) auto}
+.rank-row>b{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.rank-qty{font-size:9px;font-weight:600;color:#8aa08f}
+
+/* Limits page */
+.unpriced-note{color:#9ba69f;font-weight:600}
+
+/* Dashboard: over-limit warning card and quick-add panel */
+.warning-card{display:flex;gap:12px;align-items:flex-start;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:11px;padding:14px 16px;margin-bottom:16px}
+.warning-card b{display:block;font-size:12px;color:#9a3412}
+.warning-list{margin:8px 0 0;padding-left:18px;font-size:11px;color:#9a3412}
+.warning-list li{margin:3px 0}
+.quick-add-panel{margin-bottom:16px}
+.quick-add-panel .entry-form{margin-top:16px}
+.quick-add-panel .panel-head{margin-bottom:4px}
 .user-badge b{font-size:13px;font-weight:800;color:#0f172a}
