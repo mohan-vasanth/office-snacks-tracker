@@ -31,6 +31,8 @@ export function buildInvoiceReport(rows) {
     if (!Number.isFinite(quantity) || quantity <= 0) continue;
     if (r.id != null) { if (seen.has(String(r.id))) continue; seen.add(String(r.id)); }
     const priced = r.unitPrice != null && Number.isFinite(Number(r.unitPrice));
+    const sharedCount = Number(r.sharedCount) > 0 ? Number(r.sharedCount) : 1;
+    const linePaise = priced ? Math.round((paise(r.unitPrice) * quantity) / sharedCount) : 0;
     lines.push({
       id: r.id,
       day: dayOf(r),
@@ -40,9 +42,10 @@ export function buildInvoiceReport(rows) {
       snackId: r.snackId,
       snackName: r.snackName || 'Unknown',
       quantity,
+      sharedCount,
       unitPrice: priced ? Number(r.unitPrice) : null,
-      paise: priced ? paise(r.unitPrice) * quantity : 0,
-      total: priced ? (paise(r.unitPrice) * quantity) / 100 : null,
+      paise: linePaise,
+      total: priced ? linePaise / 100 : null,
     });
   }
   lines.sort((a, b) => a.day.localeCompare(b.day) || a.employeeName.localeCompare(b.employeeName) || a.snackName.localeCompare(b.snackName) || String(a.takenAt).localeCompare(String(b.takenAt)) || Number(a.id) - Number(b.id));

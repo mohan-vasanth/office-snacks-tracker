@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
+import { physicalQuantity } from './sharedSnackReport';
 
-const recordSelection = 'id, employee_id, snack_id, quantity, taken_at, break_type, unit_price, employee:employees!fk_record_employee(name), snack:snacks!fk_record_snack(name)';
+const recordSelection = 'id, employee_id, snack_id, quantity, taken_at, break_type, unit_price, shared_count, employee:employees!fk_record_employee(name), snack:snacks!fk_record_snack(name)';
 
 function ensureClient() {
   if (!supabase) throw new Error('Supabase is not configured. Set the VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY values in frontend/.env.local, then restart Vite.');
@@ -42,7 +43,8 @@ function recordDto(row) {
     quantity: row.quantity,
     breakType: row.break_type ?? null,
     unitPrice: row.unit_price == null ? null : Number(row.unit_price),
-    amount: row.unit_price == null ? null : Number(row.unit_price) * Number(row.quantity),
+    sharedCount: Number(row.shared_count ?? 1),
+    amount: row.unit_price == null ? null : (Number(row.unit_price) * Number(row.quantity)) / Number(row.shared_count ?? 1),
     takenAt: row.taken_at,
   };
 }
@@ -111,7 +113,7 @@ function summarizeBreak(rows, breakType = null) {
   const selected = breakType ? rows.filter(row => row.breakType === breakType) : rows;
   return {
     snackCount: new Set(selected.map(row => (breakType ? row.snackId : `${row.breakType ?? 'UNASSIGNED'}:${row.snackId}`))).size,
-    totalQuantity: selected.reduce((sum, row) => sum + Number(row.quantity), 0),
+    totalQuantity: selected.reduce((sum, row) => sum + physicalQuantity(row), 0),
     recordCount: selected.length,
     totalAmount: selected.reduce((sum, row) => sum + (row.amount ?? 0), 0),
     unpricedRecords: selected.filter(row => row.unitPrice == null).length,
@@ -293,13 +295,13 @@ export async function api(path, opts = {}) {
   if (parts[0] === 'records' && parts.length === 1 && method === 'GET') return getRecords(request.searchParams);
   if (parts[0] === 'records' && parts.length === 1 && method === 'POST') {
     const snack = unwrap(await client.from('snacks').select('unit_price').eq('id', Number(body.snackId)).single());
-    const row = unwrap(await client.from('snack_records').insert({ employee_id: body.employeeId, snack_id: body.snackId, quantity: body.quantity, break_type: body.breakType, unit_price: snack.unit_price }).select(recordSelection).single());
+    const row = unwrap(await client.from('snack_records').insert({ employee_id: body.employeeId, snack_id: body.snackId, quantity: body.quantity, break_type: body.breakType, unit_price: snack.unit_price, shared_count: Number(body.sharedCount) || 1 }).select(recordSelection).single());
     return recordDto(row);
   }
   if (parts[0] === 'records' && parts[1] === 'batch' && method === 'POST') {
     const prices = unwrap(await client.from('snacks').select('id,unit_price').in('id', body.items.map(item => Number(item.snackId))));
     const priceBySnack = new Map(prices.map(item => [Number(item.id), item.unit_price]));
-    const rows = body.items.map(item => ({ employee_id: body.employeeId, snack_id: item.snackId, quantity: item.quantity, break_type: body.breakType, unit_price: priceBySnack.get(Number(item.snackId)) ?? null }));
+    const rows = body.items.map(item => ({ employee_id: body.employeeId, snack_id: item.snackId, quantity: item.quantity, break_type: body.breakType, unit_price: priceBySnack.get(Number(item.snackId)) ?? null, shared_count: Number(item.sharedCount) || 1 }));
     return unwrap(await client.from('snack_records').insert(rows).select(recordSelection)).map(recordDto);
   }
   if (parts[0] === 'records' && parts[1] && method === 'GET') {
@@ -307,11 +309,12 @@ export async function api(path, opts = {}) {
     return recordDto(row);
   }
   if (parts[0] === 'records' && parts[1] && method === 'PUT') {
-    const current = unwrap(await client.from('snack_records').select('snack_id,break_type,unit_price').eq('id', Number(parts[1])).single());
+    const current = unwrap(await client.from('snack_records').select('snack_id,break_type,unit_price,shared_count').eq('id', Number(parts[1])).single());
     let unitPrice = current.unit_price;
     if (Number(current.snack_id) !== Number(body.snackId) || unitPrice == null) unitPrice = unwrap(await client.from('snacks').select('unit_price').eq('id', Number(body.snackId)).single()).unit_price;
     const breakType = Object.prototype.hasOwnProperty.call(body, 'breakType') ? body.breakType : current.break_type;
-    const row = unwrap(await client.from('snack_records').update({ employee_id: body.employeeId, snack_id: body.snackId, quantity: body.quantity, break_type: breakType, unit_price: unitPrice }).eq('id', Number(parts[1])).select(recordSelection).maybeSingle());
+    const sharedCount = Object.prototype.hasOwnProperty.call(body, 'sharedCount') ? Number(body.sharedCount) || 1 : current.shared_count;
+    const row = unwrap(await client.from('snack_records').update({ employee_id: body.employeeId, snack_id: body.snackId, quantity: body.quantity, break_type: breakType, unit_price: unitPrice, shared_count: sharedCount }).eq('id', Number(parts[1])).select(recordSelection).maybeSingle());
     if (!row) throw new Error('This snack record could not be updated. You can only edit your own records.');
     return recordDto(row);
   }
