@@ -49,6 +49,12 @@ function recordDto(row) {
   };
 }
 
+function holidayDto(row) {
+  return row && { id: row.id, day: row.day, name: row.name, type: row.type ?? null, createdAt: row.created_at };
+}
+
+const holidaysMissing = 'Holidays is not installed in this Supabase project. Run database/migrations/2026-12-17-holidays.sql in the SQL Editor, then reload.';
+const pushMissing = 'Push notifications are not installed in this Supabase project. Run database/migrations/2026-12-18-push-notifications.sql in the SQL Editor, then reload.';
 const noSnacksMissing = 'No Snacks is not installed in this Supabase project. Run database/migrations/2026-11-25-no-snacks-days.sql in the SQL Editor, then reload.';
 const noSnacksNeedsBreak = 'No Snacks needs the break-time update. Run database/migrations/2026-11-26-no-snacks-break-type.sql in the SQL Editor, then reload.';
 const noSnacksEditMissing = 'Editing No Snacks is not installed in this Supabase project. Run database/migrations/2026-11-27-no-snacks-edit.sql in the SQL Editor, then reload.';
@@ -346,6 +352,59 @@ export async function api(path, opts = {}) {
     if (error && error.code === '42501') throw new Error('Only an admin can change the snack limit.');
     const row = unwrap({ data, error }, 'Could not save the new snack limit');
     return { id: row.id, dailyLimit: Number(row.daily_limit), effectiveFrom: row.effective_from, cooldownDays: row.cooldown_days, createdAt: row.created_at };
+  }
+
+  // Company holiday calendar: informational only, never touches employees/snacks/snack_records.
+  if (parts[0] === 'holidays' && parts.length === 1 && method === 'GET') {
+    const { data, error } = await client.from('holidays').select('id,day,name,type,created_at').order('day');
+    if (error && ['PGRST205', '42P01'].includes(error.code)) throw new Error(holidaysMissing);
+    return unwrap({ data, error }, 'Could not load the holiday list').map(holidayDto);
+  }
+  if (parts[0] === 'holidays' && parts.length === 1 && method === 'POST') {
+    const { data, error } = await client.from('holidays').insert({ day: body.day, name: body.name.trim(), type: body.type?.trim() || null }).select('id,day,name,type,created_at').single();
+    if (error && ['PGRST205', '42P01'].includes(error.code)) throw new Error(holidaysMissing);
+    if (error && error.code === '42501') throw new Error('Only an admin can add a holiday.');
+    if (error && /uk_holidays_day/.test(error.message || '')) throw new Error('A holiday is already set for that date.');
+    return holidayDto(unwrap({ data, error }, 'Could not save the holiday'));
+  }
+  if (parts[0] === 'holidays' && parts[1] && method === 'PUT') {
+    const { data, error } = await client.from('holidays').update({ day: body.day, name: body.name.trim(), type: body.type?.trim() || null }).eq('id', Number(parts[1])).select('id,day,name,type,created_at').maybeSingle();
+    if (error && error.code === '42501') throw new Error('Only an admin can edit a holiday.');
+    if (error && /uk_holidays_day/.test(error.message || '')) throw new Error('A holiday is already set for that date.');
+    const row = unwrap({ data, error }, 'Could not update the holiday');
+    if (!row) throw new Error('This holiday could not be updated. Only an admin can edit it, or it no longer exists.');
+    return holidayDto(row);
+  }
+  if (parts[0] === 'holidays' && parts[1] && method === 'DELETE') {
+    const deleted = unwrap(await client.from('holidays').delete().eq('id', Number(parts[1])).select('id'));
+    if (!deleted?.length) throw new Error('No holiday was deleted. Only an admin can delete it, or it no longer exists.');
+    return null;
+  }
+
+  // Phase 2 push-notification subscriptions: an employee's own device rows only (RLS enforces this
+  // via current_office_employee_id()); never touches employees/snacks/snack_records/holidays.
+  if (parts[0] === 'push-subscriptions' && parts.length === 1 && method === 'GET') {
+    const { data, error } = await client.from('push_subscriptions').select('id,endpoint,created_at');
+    if (error && ['PGRST205', '42P01'].includes(error.code)) throw new Error(pushMissing);
+    return unwrap({ data, error }, 'Could not load your push subscriptions');
+  }
+  if (parts[0] === 'push-subscriptions' && parts.length === 1 && method === 'POST') {
+    const { data, error } = await client
+      .from('push_subscriptions')
+      .upsert(
+        { employee_id: Number(body.employeeId), endpoint: body.endpoint, p256dh: body.p256dh, auth: body.auth, user_agent: body.userAgent || null, last_seen_at: new Date().toISOString() },
+        { onConflict: 'employee_id,endpoint' },
+      )
+      .select('id,endpoint,created_at')
+      .single();
+    if (error && ['PGRST205', '42P01'].includes(error.code)) throw new Error(pushMissing);
+    if (error && error.code === '42501') throw new Error('Only your own employee account can register a push subscription.');
+    return unwrap({ data, error }, 'Could not save the push subscription');
+  }
+  if (parts[0] === 'push-subscriptions' && parts[1] && method === 'DELETE') {
+    const deleted = unwrap(await client.from('push_subscriptions').delete().eq('id', Number(parts[1])).select('id'));
+    if (!deleted?.length) throw new Error('No subscription was removed. It may already be gone.');
+    return null;
   }
 
   if (parts[0] === 'reports') {

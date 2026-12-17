@@ -26,6 +26,35 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => { if (event.data?.type === 'SKIP_WAITING') self.skipWaiting(); });
 
+// Phase 2 snack-entry reminders: a real Web Push message from supabase/functions/send-reminders,
+// so it is shown even with the tab/browser closed. Additive only -- does not touch the caching
+// logic below. The payload's "tag" (built from employee+day+break+step) lets the OS de-dupe if the
+// same reminder is ever delivered twice.
+self.addEventListener('push', (event) => {
+  let payload = { title: 'Office Snacks Tracker', body: 'You have a snack entry reminder.' };
+  try { if (event.data) payload = { ...payload, ...event.data.json() }; } catch {}
+  event.waitUntil(self.registration.showNotification(payload.title, { body: payload.body, tag: payload.tag, icon: abs('icons/icon-192.png') }));
+});
+
+// ?view=take-snacks is read by App.jsx's initial-page state (src/viewParam.js) -- same mechanism
+// already used for ?view=report, so the deep link reuses an existing, proven pattern.
+const TAKE_SNACKS_URL = abs('index.html?view=take-snacks');
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = clientsList.find((c) => new URL(c.url).origin === scopeUrl.origin);
+    if (existing) {
+      try {
+        if ('navigate' in existing) return (await existing.navigate(TAKE_SNACKS_URL)).focus();
+      } catch {}
+      return existing.focus();
+    }
+    return self.clients.openWindow(TAKE_SNACKS_URL);
+  })());
+});
+
 const isCacheable = (res) => res && res.ok && res.type === 'basic' && !/no-store/i.test(res.headers.get('Cache-Control') || '');
 
 async function networkFirstNavigation(request) {
