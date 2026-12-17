@@ -70,6 +70,7 @@ html[data-theme=dark] .delete-button:hover{background:#3b1518}
 html[data-theme=dark] .entry-form select,html[data-theme=dark] .entry-form input,html[data-theme=dark] .add-form input,html[data-theme=dark] .edit-modal select,html[data-theme=dark] .edit-modal input{border-color:#334155;color:#e5e7eb}
 html[data-theme=dark] .captured{background:#0f2f2c;color:#5eead4}
 html[data-theme=dark] .captured small{color:#94a3b8}
+html[data-theme=dark] .upcoming-holidays ul{color:#94a3b8}
 html[data-theme=dark] .login{background:radial-gradient(ellipse at 12% 8%,#dbeafe 0,transparent 35%),#0b1220}
 html[data-theme=dark] .login-card{border-color:#273449}
 html[data-theme=dark] .login-card h1{color:#dbeafe}
