@@ -46,7 +46,35 @@ function recordDto(row) {
     sharedCount: Number(row.shared_count ?? 1),
     amount: row.unit_price == null ? null : (Number(row.unit_price) * Number(row.quantity)) / Number(row.shared_count ?? 1),
     takenAt: row.taken_at,
+    // Who created/last updated this record ("Admin", or the employee's name) and when, plus an
+    // optional detail line (the admin's email, when the actor is an admin). NULL/not present until
+    // the last-updated-by and created-by migrations are applied, or if the record predates both
+    // (genuinely unknown creator/updater); see fetchUpdaterLabels().
+    updatedByLabel: null,
+    updatedByDetail: null,
+    updatedAt: null,
   };
+}
+
+// Resolves "last updated by" display labels for snack_records via the SECURITY DEFINER RPC
+// snack_records_updater_labels() (database/migrations/2026-12-21-snack-records-last-updated-by.sql,
+// database/migrations/2026-12-22-snack-records-created-by.sql). Falls back to the original creator
+// when a record has never been updated. Identity is derived server-side from the authenticated
+// session, never trusted from the client. Degrades silently to "no labels" if these migrations have
+// not been applied yet, so the Snack History page keeps working unchanged in the meantime.
+async function fetchUpdaterLabels(client) {
+  try {
+    const { data, error } = await client.rpc('snack_records_updater_labels');
+    if (error || !Array.isArray(data)) return new Map();
+    return new Map(data.map(row => [row.id, { label: row.updated_by_label ?? null, detail: row.updated_by_detail ?? null, updatedAt: row.updated_at ?? null }]));
+  } catch {
+    return new Map();
+  }
+}
+
+function withUpdaterLabel(dto, labels) {
+  const info = dto && labels.get(dto.id);
+  return info ? { ...dto, updatedByLabel: info.label, updatedByDetail: info.detail, updatedAt: info.updatedAt } : dto;
 }
 
 function holidayDto(row) {
@@ -98,7 +126,8 @@ async function getRecords(params) {
     rows.push(...page);
     if (page.length < pageSize) break;
   }
-  return rows.map(recordDto);
+  const labels = await fetchUpdaterLabels(client);
+  return rows.map(row => withUpdaterLabel(recordDto(row), labels));
 }
 
 function summarize(rows, key, nameKey) {
@@ -322,7 +351,7 @@ export async function api(path, opts = {}) {
     const sharedCount = Object.prototype.hasOwnProperty.call(body, 'sharedCount') ? Number(body.sharedCount) || 1 : current.shared_count;
     const row = unwrap(await client.from('snack_records').update({ employee_id: body.employeeId, snack_id: body.snackId, quantity: body.quantity, break_type: breakType, unit_price: unitPrice, shared_count: sharedCount }).eq('id', Number(parts[1])).select(recordSelection).maybeSingle());
     if (!row) throw new Error('This snack record could not be updated. You can only edit your own records.');
-    return recordDto(row);
+    return withUpdaterLabel(recordDto(row), await fetchUpdaterLabels(client));
   }
   if (parts[0] === 'records' && parts[1] && method === 'DELETE') {
     const deleted = unwrap(await client.from('snack_records').delete().eq('id', Number(parts[1])).select('id'));
