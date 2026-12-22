@@ -327,7 +327,7 @@ function breakListText(records,breakFilter,periodLabel){
  const by=type=>records.filter(r=>type==='UNASSIGNED'?!r.breakType:r.breakType===type);
  const titles={MORNING:'Morning Break List',EVENING:'Evening Break List',UNASSIGNED:'Unassigned Break List'};
  const types=breakFilter==='ALL'?['MORNING','EVENING','UNASSIGNED']:[breakFilter];
- return types.map(t=>({t,rows:by(t)})).filter(x=>x.rows.length).map(x=>block(titles[x.t],x.rows)).join('\n\n')
+ return ['OPALMINDS IT SOLUTIONS PRIVATE LIMITED',...types.map(t=>({t,rows:by(t)})).filter(x=>x.rows.length).map(x=>block(titles[x.t],x.rows))].join('\n\n')
 }
 function saveBlob(blob,filename){const url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download=filename;anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function renderReportImage({periodLabel,breakLabel,rows,snackTotals,totalQuantity,totalAmount,unpricedRecords,recordCount,employeeCount}){
