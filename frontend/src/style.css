@@ -131,7 +131,8 @@ th{color:#334155;font-weight:800}
 .search-select-control input{border:0;outline:0;width:100%;font-size:12px;color:#344e3e;background:transparent}
 .search-select-clear{border:0;background:transparent;color:#9ba69f;display:grid;place-items:center;padding:2px}
 .search-select-menu{position:absolute;z-index:12;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 25px #0f172a1f;padding:5px}
-.search-select-option{padding:9px 10px;border-radius:6px;font-size:12px;color:#334155;cursor:pointer}
+.search-select-option{padding:9px 10px;border-radius:6px;font-size:12px;color:#334155;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.search-select-sublabel{color:#176b4d;font-weight:600;white-space:nowrap}
 .search-select-option.highlight,.search-select-option:hover{background:#eaf4ee;color:#176b4d}
 .search-select-extra{color:#2563eb;font-weight:700}
 .search-select-empty{padding:9px 10px;font-size:11px;color:#9ba69f}

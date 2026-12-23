@@ -98,7 +98,7 @@ function ErrorBox({text,plain}){return <div className="error-box"><AlertCircle s
 
 // Searchable combobox: type to filter `options`, click/Enter to pick, optional trailing "extraOption" row
 // (e.g. "+ Add new…") shown via `renderExtra` when the typed text matches nothing useful.
-function SearchSelect({options,value,onChange,getLabel=o=>o.name,getValue=o=>String(o.id),placeholder='Search…',disabled,emptyText='No matches',extraOption,onExtraOption,renderExtra}){
+function SearchSelect({options,value,onChange,getLabel=o=>o.name,getValue=o=>String(o.id),getSublabel,placeholder='Search…',disabled,emptyText='No matches',extraOption,onExtraOption,renderExtra}){
  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[highlight,setHighlight]=useState(0),boxRef=useRef(null);
  const selected=options.find(o=>getValue(o)===String(value));
  useEffect(()=>{if(!open)setQuery('')},[open,value]);
@@ -122,7 +122,7 @@ function SearchSelect({options,value,onChange,getLabel=o=>o.name,getValue=o=>Str
    {selected&&!open&&<button type="button" className="search-select-clear" aria-label="Clear" onClick={e=>{e.stopPropagation();onChange('')}}><X size={14}/></button>}
   </div>
   {open&&<div className="search-select-menu">
-   {filtered.map((o,i)=><div key={getValue(o)} className={`search-select-option ${i===highlight?'highlight':''}`} onMouseDown={()=>pick(o)} onMouseEnter={()=>setHighlight(i)}>{getLabel(o)}</div>)}
+   {filtered.map((o,i)=><div key={getValue(o)} className={`search-select-option ${i===highlight?'highlight':''}`} onMouseDown={()=>pick(o)} onMouseEnter={()=>setHighlight(i)}>{getLabel(o)}{getSublabel&&<small className="search-select-sublabel">{getSublabel(o)}</small>}</div>)}
    {showExtra&&<div className={`search-select-option search-select-extra ${highlight===filtered.length?'highlight':''}`} onMouseDown={()=>onExtraOption?.(query.trim())} onMouseEnter={()=>setHighlight(filtered.length)}>{renderExtra?renderExtra(query.trim()):`+ Add "${query.trim()}"`}</div>}
    {!filtered.length&&!showExtra&&<div className="search-select-empty">{emptyText}</div>}
   </div>}
@@ -146,7 +146,7 @@ function SnackItemPicker({snacks,snacksReady,items,onAdd,onUpdateQuantity,onUpda
   }catch(err){notify(err.message,true)}
  };
  return <>
-  <SearchSelect options={snacks} value="" onChange={id=>{const s=snacks.find(x=>String(x.id)===id);if(s)onAdd(s)}} placeholder={!snacksReady?'Loading snacks…':'Add a snack…'} disabled={!snacksReady} extraOption onExtraOption={text=>setNewSnack({name:text,quantity:1,price:''})} renderExtra={text=>`+ Add "${text}" as a new snack`}/>
+  <SearchSelect options={snacks} value="" onChange={id=>{const s=snacks.find(x=>String(x.id)===id);if(s)onAdd(s)}} getSublabel={s=>s.unitPrice==null?'Price unknown':fmtMoney(s.unitPrice)} placeholder={!snacksReady?'Loading snacks…':'Add a snack…'} disabled={!snacksReady} extraOption onExtraOption={text=>setNewSnack({name:text,quantity:1,price:''})} renderExtra={text=>`+ Add "${text}" as a new snack`}/>
   {newSnack&&<div className="new-snack-form"><label>Name<input value={newSnack.name} onChange={e=>setNewSnack({...newSnack,name:e.target.value})} maxLength="120"/></label><label>Qty<input type="number" min="1" step="1" value={newSnack.quantity} onChange={e=>setNewSnack({...newSnack,quantity:e.target.value})}/></label><label>Price (INR)<input type="number" min="0" step="0.01" value={newSnack.price} onChange={e=>setNewSnack({...newSnack,price:e.target.value})} placeholder="Leave blank if unknown"/></label><div className="new-snack-actions"><button type="button" className="outline" onClick={()=>setNewSnack(null)}>Cancel</button><button type="button" className="primary" onClick={confirmNewSnack}>Add snack</button></div></div>}
   {items.map(item=><div className="snack-item-row" key={item.snackId}><span className="snack-item-name">{item.name}</span><label><span>Qty</span><input type="number" min="1" step="1" value={item.quantity} onChange={e=>onUpdateQuantity(item.snackId,e.target.value)} required/></label><label><span>Shared by</span><input type="number" min="1" step="1" value={item.sharedCount??1} onChange={e=>onUpdateSharedCount(item.snackId,e.target.value)} title="How many people are splitting this snack's cost" required/></label><button type="button" className="remove-snack" onClick={()=>onRemove(item.snackId)} aria-label={`Remove ${item.name}`}>Remove</button></div>)}
   {!items.length&&<Empty text="Search above to add snacks."/>}

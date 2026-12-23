@@ -84,6 +84,7 @@ html[data-theme=dark] .search-select-control{background:#111b2e;border-color:#27
 html[data-theme=dark] .search-select-control input{color:#e5e7eb}
 html[data-theme=dark] .search-select-menu{background:#111b2e;border-color:#273449;box-shadow:0 10px 25px #00000060}
 html[data-theme=dark] .search-select-option{color:#cbd5e1}
+html[data-theme=dark] .search-select-sublabel{color:#4ade80}
 html[data-theme=dark] .search-select-option.highlight,html[data-theme=dark] .search-select-option:hover{background:#172036;color:#93c5fd}
 html[data-theme=dark] .search-select-extra{color:#60a5fa}
 html[data-theme=dark] .search-select-empty{color:#94a3b8}
